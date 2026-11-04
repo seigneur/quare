@@ -114,6 +114,7 @@ export function createMcpServer(env: Env, grant: TokenGrant): McpServer {
     const updated: AssetMeta = {
       ...existing,
       name: name ?? existing.name,
+      assignee: changes.recipientId ?? existing.assignee,
       medication: { ...existing.medication!, ...details },
       updatedAt: new Date().toISOString(),
     };

@@ -288,6 +288,26 @@ describe("/mcp", () => {
     expect(data<DoseOccurrence[]>(await call("list_due"))).toHaveLength(0);
   });
 
+  it("synchronizes assignee when updating the recipient and preserves it on other edits", async () => {
+    const { recordId } = await add();
+    const nextRecipient = data<{ id: string }>(await call("add_recipient", { name: "Next recipient" }));
+    const updated = data<{ assignee: string; medication: { recipientId: string } }>(
+      await call("update_medication", {
+        recordId, changes: { recipientId: nextRecipient.id },
+      })
+    );
+    expect(updated.assignee).toBe(nextRecipient.id);
+    expect(updated.medication.recipientId).toBe(nextRecipient.id);
+    expect(await getAsset(env.ASSETS, "orgA", recordId)).toMatchObject({
+      assignee: nextRecipient.id, medication: { recipientId: nextRecipient.id },
+    });
+
+    data(await call("update_medication", { recordId, changes: { instructions: "After food" } }));
+    expect(await getAsset(env.ASSETS, "orgA", recordId)).toMatchObject({
+      assignee: nextRecipient.id, medication: { recipientId: nextRecipient.id },
+    });
+  });
+
   it("removes obsolete future pending doses beyond the default materialization horizon", async () => {
     const { recordId } = await add();
     const initial = data<DoseOccurrence[]>(await call("list_due", { windowHours: 168 }));
